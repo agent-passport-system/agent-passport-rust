@@ -18,14 +18,18 @@ jobs:
       - name: Install toolchain
         run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
 
-      - name: Cache cargo
+      # Cache downloaded crate sources only. Compiled output (target) is never
+      # restored: a cache keyed on Cargo.lock once served a library built from
+      # older source, so a source change with no Cargo.lock change ran against
+      # stale code and the result did not describe the commit under review.
+      - name: Cache cargo downloads
         uses: actions/cache@v4
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: ${{ runner.os }}-cargo-downloads-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Format
         run: cargo fmt --all --check
