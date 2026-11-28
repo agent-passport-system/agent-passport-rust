@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 (2026-11-28)
 
 Conformance correction, timestamp separator. RFC 3339 section 5.6 and
 draft-pidlisnyi-aps-04 use `T` or `t` between date and time. The `time` crate also
