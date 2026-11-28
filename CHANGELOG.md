@@ -1,14 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-11-28)
 
-Conformance correction, timestamps. draft-pidlisnyi-aps-04 section 4.3 rejects
-the second value 60 wherever it appears. The `time` crate reads a month-end
-`23:59:60` as `23:59:59.999999999`, so passport and delegation evaluation times
-accepted it, and `normalize_timestamp` turned it into `23:59:59`, which made the
-legacy `action_ref` of a `:60` input equal to the `:59` one. All three now reject
-second 60. ReceiptV1 timestamps already rejected it through their round-trip
-check. Second 59 is unchanged.
+### Timestamp conformance correction
+
+APS timestamp fields now consistently reject second 60, as the APS timestamp profile of draft-pidlisnyi-aps-04 section 4.3 requires. This profile is narrower than RFC 3339, which permits second 60 for an actual leap second.
+
+Earlier versions accepted `23:59:60` on the last day of a month in passport and delegation evaluation times, because the `time` crate reads it as `23:59:59.999999999`. The action reference correction matters most: `normalize_timestamp` turned `23:59:60` into `23:59:59`, so the legacy `action_ref` of an input with second 60 was the same digest as the input with second 59. These inputs are now rejected rather than accepted or normalized. A value accepted by 0.3.0 or earlier is rejected by 0.3.1. ReceiptV1 timestamps already rejected it.
+
+This correction aligns the implementation with the existing protocol requirements. Historical signed artifacts are unchanged. Regression tests in `tests/leap_second.rs` cover the corrected behavior and keep second 59, including `23:59:59.999`, accepted.
 
 ## 0.3.0 (2026-09-04)
 
