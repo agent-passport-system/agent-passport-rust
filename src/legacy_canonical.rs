@@ -97,6 +97,9 @@ pub(crate) fn is_refused_timestamp(ts: &str) -> bool {
     // Refuse a value whose date-time separator is not T or t: RFC 3339 section
     // 5.6 has no other, and the `time` crate also accepts a space, which would
     // otherwise carry 23:59:60 past this check.
+    if b.len() > 10 && !matches!(b[10], b'T' | b't') {
+        return true;
+    }
     b.len() >= 19 && b[13] == b':' && b[16] == b':' && &b[17..19] == b"60"
 }
 
