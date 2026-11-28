@@ -128,7 +128,7 @@ pub struct DelegationStatus {
 
 fn parse_ms(ts: &str) -> Option<i64> {
     // Second 60 is rejected, not read as :59.999 (draft-pidlisnyi-aps-04 section 4.3).
-    if crate::legacy_canonical::has_second_60(ts) {
+    if crate::legacy_canonical::is_refused_timestamp(ts) {
         return None;
     }
     let parsed =

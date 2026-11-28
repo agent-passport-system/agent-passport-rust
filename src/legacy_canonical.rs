@@ -83,7 +83,8 @@ fn utf16_units(s: &str) -> Vec<u16> {
 #[error("normalize_timestamp: invalid timestamp")]
 pub struct TimestampError;
 
-/// True when an RFC 3339 date-time carries the seconds value 60.
+/// True when a timestamp must be refused before parsing: its date-time
+/// separator is not `T` or `t`, or it carries the seconds value 60.
 ///
 /// draft-pidlisnyi-aps-04 section 4.3 rejects the second value 60 wherever it
 /// appears and consults no leap-second table. The `time` crate parses a
@@ -91,13 +92,15 @@ pub struct TimestampError;
 /// value is accepted and, after second truncation, hashes the same as
 /// `23:59:59`. The full-date is fixed width in RFC 3339, so the seconds field
 /// is always bytes 17 and 18.
-pub(crate) fn has_second_60(ts: &str) -> bool {
+pub(crate) fn is_refused_timestamp(ts: &str) -> bool {
     let b = ts.as_bytes();
-    b.len() >= 19
-        && matches!(b[10], b'T' | b't')
-        && b[13] == b':'
-        && b[16] == b':'
-        && &b[17..19] == b"60"
+    // Refuse a value whose date-time separator is not T or t: RFC 3339 section
+    // 5.6 has no other, and the `time` crate also accepts a space, which would
+    // otherwise carry 23:59:60 past this check.
+    if b.len() > 10 && !matches!(b[10], b'T' | b't') {
+        return true;
+    }
+    b.len() >= 19 && b[13] == b':' && b[16] == b':' && &b[17..19] == b"60"
 }
 
 /// Normalize an RFC 3339 timestamp to second-precision UTC,
@@ -111,7 +114,7 @@ pub(crate) fn has_second_60(ts: &str) -> bool {
 /// subset: RFC 3339 with an explicit offset or `Z`. Anything else is
 /// rejected rather than guessed.
 pub fn normalize_timestamp(ts: &str) -> Result<String, TimestampError> {
-    if has_second_60(ts) {
+    if is_refused_timestamp(ts) {
         return Err(TimestampError);
     }
     let parsed = time::OffsetDateTime::parse(ts, &time::format_description::well_known::Rfc3339)

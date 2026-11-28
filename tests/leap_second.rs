@@ -71,3 +71,25 @@ fn passport_evaluation_time_rejects_second_60() {
         );
     }
 }
+
+#[test]
+fn a_space_separator_is_refused_so_second_60_cannot_pass() {
+    let scopes = vec!["commerce:write".to_string()];
+    for ts in [
+        "2016-12-31 23:59:60Z",
+        "2016-12-31 23:59:60.123456789Z",
+        "2016-12-31 23:59:59Z",
+        "2016-12-31_23:59:59Z",
+    ] {
+        assert!(normalize_timestamp(ts).is_err(), "{ts}");
+        assert!(
+            compute_action_ref_scopes("agent", "commerce_preflight", &scopes, ts).is_err(),
+            "{ts}"
+        );
+        assert!(verify_delegation(&json!({}), ts).is_err(), "{ts}");
+    }
+    assert_eq!(
+        normalize_timestamp("2016-12-31t23:59:59Z").unwrap(),
+        "2016-12-31T23:59:59Z"
+    );
+}
