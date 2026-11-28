@@ -83,16 +83,37 @@ fn utf16_units(s: &str) -> Vec<u16> {
 #[error("normalize_timestamp: invalid timestamp")]
 pub struct TimestampError;
 
+/// True when an RFC 3339 date-time carries the seconds value 60.
+///
+/// draft-pidlisnyi-aps-04 section 4.3 rejects the second value 60 wherever it
+/// appears and consults no leap-second table. The `time` crate parses a
+/// month-end `23:59:60` as `23:59:59.999999999`, so without this check such a
+/// value is accepted and, after second truncation, hashes the same as
+/// `23:59:59`. The full-date is fixed width in RFC 3339, so the seconds field
+/// is always bytes 17 and 18.
+pub(crate) fn has_second_60(ts: &str) -> bool {
+    let b = ts.as_bytes();
+    b.len() >= 19
+        && matches!(b[10], b'T' | b't')
+        && b[13] == b':'
+        && b[16] == b':'
+        && &b[17..19] == b"60"
+}
+
 /// Normalize an RFC 3339 timestamp to second-precision UTC,
 /// `YYYY-MM-DDTHH:MM:SSZ`, matching the reference `normalizeTimestamp`
 /// (`new Date(ts).toISOString()` with the millisecond suffix stripped).
-/// Fractional seconds truncate toward zero; offsets convert to UTC.
+/// Fractional seconds truncate toward zero; offsets convert to UTC. A second
+/// value of 60 is rejected (draft-pidlisnyi-aps-04 section 4.3).
 ///
 /// The reference accepts every string the JavaScript `Date` constructor
 /// parses. This port, like the Go implementation, accepts the interoperable
 /// subset: RFC 3339 with an explicit offset or `Z`. Anything else is
 /// rejected rather than guessed.
 pub fn normalize_timestamp(ts: &str) -> Result<String, TimestampError> {
+    if has_second_60(ts) {
+        return Err(TimestampError);
+    }
     let parsed = time::OffsetDateTime::parse(ts, &time::format_description::well_known::Rfc3339)
         .map_err(|_| TimestampError)?;
     let utc = parsed.to_offset(time::UtcOffset::UTC);
