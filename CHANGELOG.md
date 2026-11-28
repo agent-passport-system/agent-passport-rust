@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Conformance correction, timestamp separator. RFC 3339 section 5.6 and
+draft-pidlisnyi-aps-04 use `T` or `t` between date and time. The `time` crate also
+accepts a space, so `2016-12-31 23:59:60Z` passed the 0.3.1 second-60 check and
+normalized to `23:59:59`, the same value as the second-59 input. Passport and
+delegation evaluation times and `normalize_timestamp` now refuse any separator other
+than `T` or `t`, which also closes that route for second 60.
+
 ## 0.3.1 (2026-11-28)
 
 ### Timestamp conformance correction
