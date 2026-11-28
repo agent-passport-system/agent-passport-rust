@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Conformance correction, timestamps. draft-pidlisnyi-aps-04 section 4.3 rejects
+the second value 60 wherever it appears. The `time` crate reads a month-end
+`23:59:60` as `23:59:59.999999999`, so passport and delegation evaluation times
+accepted it, and `normalize_timestamp` turned it into `23:59:59`, which made the
+legacy `action_ref` of a `:60` input equal to the `:59` one. All three now reject
+second 60. ReceiptV1 timestamps already rejected it through their round-trip
+check. Second 59 is unchanged.
+
 ## 0.3.0 (2026-09-04)
 
 Security release. The full cross-SDK account, including the affected version
