@@ -110,7 +110,7 @@ the protocol.
 
 ## Status
 
-0.3.1. Verification only. The crate forbids unsafe code and denies missing
+0.3.2. Verification only. The crate forbids unsafe code and denies missing
 documentation.
 
 ## Related implementations
