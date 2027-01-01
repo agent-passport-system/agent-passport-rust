@@ -20,17 +20,17 @@ library is `agent_passport`.
 
 ## Scope
 
-APS is specified in the Internet-Draft `draft-pidlisnyi-aps-03`, an individual
-submission. That revision defines a delegation record whose `authority` object
-carries seven required facets.
+APS is specified in the Internet-Draft
+[`draft-pidlisnyi-aps`](https://datatracker.ietf.org/doc/draft-pidlisnyi-aps/),
+an individual submission. Its delegation record, `AuthorityDelegationV1`,
+carries an `authority` object with seven required facets.
 
-**This crate does not implement that record.** It verifies the artifact shapes
-the current reference implementations emit, which the draft's Implementation
-Status appendix describes as predating the wire formats of the revision. If you
-are verifying artifacts produced by the TypeScript, Python, or Go packages
-today, this crate is the matching verifier. If you are looking for an
-implementation of the seven-facet authority object, it does not exist yet in any
-language.
+**This crate does not implement that record**, its revocation record, or the
+`aps-mcp-1` authorization. For the delegation and revocation records, use the
+TypeScript or Python SDK. For `aps-mcp-1`, use the TypeScript SDK.
+
+This crate verifies `ReceiptV1` records, the older passport format and the older
+delegation format.
 
 ## What it verifies
 
@@ -41,7 +41,7 @@ language.
   null members; `action_ref` and receipt-core artifacts use it. The two differ
   exactly on null-valued object members, and a regression test pins the
   difference.
-- **Ed25519 signatures** over raw hex keys and signatures, using RFC 8032
+- **Ed25519 signatures** over raw hex keys and signatures, with strict
   verification.
 - **Passports**, over the legacy canonical profile.
 - **Delegations**, single-artifact and root-to-leaf chain.
@@ -73,13 +73,9 @@ is derived only from the artifacts; it is never a remaining balance.
 knows how much of a budget has been spent. A verified chain says what the
 signed ceilings are. It does not say what capacity remains.
 
-**Key admissibility is not checked.** Signature verification follows RFC 8032,
-matching the Node and Go reference behavior. A low-order public key is accepted
-by all three. Such a key admits one message-independent signature, so a signer
-who chooses one can later repudiate everything they signed while verifiers
-report the signature valid. This crate does not reject that key class, because
-doing so unilaterally would diverge from the references. A committed test pins
-the behavior.
+**Weak keys are refused.** Verification uses `verify_strict`, so a public key or
+an `R` value that decodes to a small-order point is rejected. Such a key admits
+a signature that does not depend on the message. Committed tests pin this.
 
 **An unreadable timestamp fails closed.** A present but non-parsing `expiresAt`
 or `notBefore` on a passport is an error of its own, `InvalidExpiry` or
